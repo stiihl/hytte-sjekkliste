@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hytte-sjekkliste</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: one narrow column, sticky header with progress, rounds through the cabin as sections. */
+  --bg: #eef2f0;
+  --surface: #ffffff;
+  --ink: #1b2926;
+  --muted: #55655f;
+  --line: #d3dcd8;
+  --accent: #2d6a55;
+  --accent-ink: #ffffff;
+  --done: #e4f0ea;
+  --warn: #8a5a00;
+  --warn-bg: #fbf0d9;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121a18;
+    --surface: #1b2724;
+    --ink: #e6efec;
+    --muted: #9db0aa;
+    --line: #2d3d39;
+    --accent: #5fb394;
+    --accent-ink: #0d1a16;
+    --done: #1f3a31;
+    --warn: #f0c36a;
+    --warn-bg: #3a2f14;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121a18;
+  --surface: #1b2724;
+  --ink: #e6efec;
+  --muted: #9db0aa;
+  --line: #2d3d39;
+  --accent: #5fb394;
+  --accent-ink: #0d1a16;
+  --done: #1f3a31;
+  --warn: #f0c36a;
+  --warn-bg: #3a2f14;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 560px; margin: 0 auto; padding: 0 16px 48px; }
+header.top {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--bg);
+  padding: 14px 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--line); padding: 4px; border-radius: 12px; }
+.seg + .seg { margin-top: 8px; }
+.seg button {
+  font: inherit; font-weight: 600; font-size: 17px;
+  min-height: 46px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.seg.small button { min-height: 38px; font-size: 15px; }
+button:focus-visible, input:focus-visible + .box { outline: 3px solid var(--accent); outline-offset: 2px; }
+.progress { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.bar { flex: 1; height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+.count { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 16px; min-width: 64px; text-align: right; }
+.finish {
+  margin: 16px 0 0; padding: 14px 16px; border-radius: 12px;
+  background: var(--accent); color: var(--accent-ink); font-weight: 700;
+}
+.finish[hidden] { display: none; }
+section { margin-top: 24px; }
+h2 {
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--muted); margin: 0 0 8px;
+}
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+li.done { background: var(--done); }
+label.row { display: flex; gap: 14px; align-items: flex-start; padding: 14px; cursor: pointer; min-height: 56px; }
+label.row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.box {
+  flex: none; width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--muted);
+  display: grid; place-items: center; background: var(--surface); margin-top: 1px;
+}
+.box svg { width: 20px; height: 20px; opacity: 0; stroke: var(--accent-ink); }
+input:checked + .box { background: var(--accent); border-color: var(--accent); }
+input:checked + .box svg { opacity: 1; }
+.txt { min-width: 0; }
+.main { font-weight: 600; }
+li.done .main { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--muted); }
+.hint { display: block; margin-top: 2px; font-size: 16px; color: var(--muted); }
+.warn { display: block; margin-top: 6px; padding: 6px 10px; font-size: 16px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-weight: 600; }
+.photo {
+  margin: 0 14px 14px 58px; border: 2px dashed var(--line); border-radius: 10px;
+  aspect-ratio: 16 / 9; display: grid; place-items: center; text-align: center;
+  color: var(--muted); font-size: 15px; padding: 8px;
+}
+.photo svg { width: 28px; height: 28px; stroke: var(--muted); display: block; margin: 0 auto 4px; }
+.photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block; }
+.contact { margin-top: 28px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.contact h2 { margin-bottom: 4px; }
+.contact p { margin: 0; color: var(--muted); font-size: 16px; }
+.reset { margin-top: 20px; width: 100%; min-height: 48px; font: inherit; font-weight: 600; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.reset.armed { border-color: var(--warn); color: var(--warn); background: var(--warn-bg); }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Hytta</h1>
+    <div class="seg" id="phaseSeg" role="group" aria-label="Velg liste">
+      <button type="button" data-phase="ankomst" aria-pressed="true">Ankomst</button>
+      <button type="button" data-phase="avreise" aria-pressed="false">Avreise</button>
+    </div>
+    <div class="seg small" id="seasonSeg" role="group" aria-label="Velg sesong">
+      <button type="button" data-season="sommer" aria-pressed="false">Sommer</button>
+      <button type="button" data-season="vinter" aria-pressed="true">Vinter</button>
+    </div>
+    <div class="progress">
+      <div class="bar" role="progressbar" aria-label="Fremdrift" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><i id="barFill"></i></div>
+      <div class="count" id="count">0 av 0</div>
+    </div>
+  </header>
+
+  <div class="finish" id="finish" hidden role="status"></div>
+  <main id="list"></main>
+
+  <div class="contact">
+    <h2>Hvis noe går galt</h2>
+    <p>Ring eier. Navn og telefonnummer legges inn her.</p>
+  </div>
+  <button type="button" class="reset" id="reset">Nullstill denne listen</button>
+</div>
+
+<script>
+/* Hvert punkt: id, fase, sesong (alle/sommer/vinter), gruppe, tekst, tips, advarsel, bilde (bildetekst, eller null).
+   For å legge inn eget bilde: sett img til en data:-adresse i feltet "src". */
+var ITEMS = [
+  // ---------- ANKOMST ----------
+  {id:"a1", phase:"ankomst", season:"alle", group:"Inn i hytta", text:"Lås opp og luft ut", hint:"Åpne et par vinduer i ti minutter."},
+  {id:"a2", phase:"ankomst", season:"alle", group:"Inn i hytta", text:"Se etter fukt og lekkasjer", hint:"Under vasken, rundt vinduer og i taket."},
+  {id:"a3", phase:"ankomst", season:"sommer", group:"Inn i hytta", text:"Se etter mus og insekter", hint:"Ring eier hvis du finner spor."},
+  {id:"a4", phase:"ankomst", season:"alle", group:"Strøm", text:"Slå på hovedsikringen", hint:"Slå deretter på de andre sikringene én og én.", photo:"Sikringsskapet"},
+  {id:"a5", phase:"ankomst", season:"alle", group:"Strøm", text:"Slå på kjøleskapet", hint:"La døren stå åpen i noen minutter hvis det har vært slått av.", photo:"Kjøleskapet"},
+  {id:"a6", phase:"ankomst", season:"vinter", group:"Vann", text:"Sjekk at vannet ikke er frosset", hint:"Åpne en kran før du åpner hovedkranen. Kommer det ikke vann, ikke gå videre.", warn:"Frosne rør kan sprekke. Ring eier ved tvil."},
+  {id:"a7", phase:"ankomst", season:"alle", group:"Vann", text:"Åpne hovedkranen for vann", hint:"Åpne sakte og se etter lekkasjer.", photo:"Hovedkranen for vann"},
+  {id:"a8", phase:"ankomst", season:"alle", group:"Vann", text:"La vannet renne til det er klart", hint:"Det kan ta noen minutter. Sjekk også toalettet."},
+  {id:"a9", phase:"ankomst", season:"alle", group:"Vann", text:"Slå på varmtvannsberederen", hint:"Først når det kommer varmtvann fra en kran, så den er full.", photo:"Varmtvannsberederen"},
+  {id:"a10", phase:"ankomst", season:"alle", group:"Varme", text:"Slå på varme", hint:"Varmepumpe eller panelovner. Bruk innstillingen som vises på bildet.", photo:"Varmepumpe og termostat"},
+  {id:"a11", phase:"ankomst", season:"vinter", group:"Varme", text:"Fyr i ovnen", hint:"La hytta varmes opp gradvis. Ved står i vedskjulet.", photo:"Ovnen og vedkurven"},
+  {id:"a12", phase:"ankomst", season:"alle", group:"Sikkerhet", text:"Test røykvarsleren", hint:"Trykk på testknappen til den piper."},
+  {id:"a13", phase:"ankomst", season:"alle", group:"Sikkerhet", text:"Se hvor brannslokkeren henger", photo:"Brannslokkeren"},
+  {id:"a14", phase:"ankomst", season:"vinter", group:"Utenfor", text:"Måk fram til inngangen og vedskjulet"},
+
+  // ---------- AVREISE ----------
+  {id:"b1", phase:"avreise", season:"alle", group:"Ild og varme", text:"Slukk ilden i ovnen", hint:"La den brenne ut. Aske i metallbøtte, ute på trappa.", photo:"Askebøtta"},
+  {id:"b2", phase:"avreise", season:"alle", group:"Ild og varme", text:"Fyll på ved til neste gjest", hint:"Ta inn en full kurv."},
+  {id:"b3", phase:"avreise", season:"vinter", group:"Ild og varme", text:"Sett termostaten på frostsikring", hint:"Bruk innstillingen som vises på bildet.", photo:"Termostaten"},
+  {id:"b4", phase:"avreise", season:"sommer", group:"Ild og varme", text:"Slå av varmen", photo:"Varmepumpe og termostat"},
+  {id:"b5", phase:"avreise", season:"alle", group:"Rydd og vask", text:"Vask opp og tørk av kjøkkenet"},
+  {id:"b6", phase:"avreise", season:"alle", group:"Rydd og vask", text:"Tøm kjøleskapet", hint:"La døren stå på gløtt hvis det slås av."},
+  {id:"b7", phase:"avreise", season:"alle", group:"Rydd og vask", text:"Ta med søppelet", hint:"Eller bruk søppeldunken.", photo:"Søppeldunken"},
+  {id:"b8", phase:"avreise", season:"alle", group:"Rydd og vask", text:"Støvsug eller feie gulvene"},
+  {id:"b9", phase:"avreise", season:"alle", group:"Vann", text:"Slå av varmtvannsberederen", hint:"Gjør dette før du stenger vannet.", photo:"Varmtvannsberederen"},
+  {id:"b10", phase:"avreise", season:"alle", group:"Vann", text:"Steng hovedkranen for vann", photo:"Hovedkranen for vann"},
+  {id:"b11", phase:"avreise", season:"vinter", group:"Vann", text:"Tøm rørene", hint:"Åpne alle kraner og spyl toalettet. La kranene stå åpne.", warn:"Forrige steg må være gjort først."},
+  {id:"b12", phase:"avreise", season:"alle", group:"Strøm", text:"Slå av sikringene", hint:"La stå på det som skal stå på, som vist på bildet.", photo:"Sikringsskapet"},
+  {id:"b13", phase:"avreise", season:"alle", group:"Lukk og lås", text:"Lukk og lås alle vinduer"},
+  {id:"b14", phase:"avreise", season:"alle", group:"Lukk og lås", text:"Ta inn utemøbler og grill"},
+  {id:"b15", phase:"avreise", season:"alle", group:"Lukk og lås", text:"Lås og legg nøkkelen på plass", photo:"Nøkkelen"},
+  {id:"b16", phase:"avreise", season:"alle", group:"Til slutt", text:"Meld fra om skader eller ting som mangler", hint:"Send en melding til eier."}
+];
+
+var KEY = "hytte-sjekkliste-v1";
+var state = { phase: "ankomst", season: seasonByDate(), checked: {} };
+
+function seasonByDate() {
+  var m = new Date().getMonth(); // 0 = januar
+  return (m >= 9 || m <= 3) ? "vinter" : "sommer";
+}
+function load() {
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var s = JSON.parse(raw);
+      if (s && s.checked) state.checked = s.checked;
+      if (s && s.season) state.season = s.season;
+    }
+  } catch (e) {}
+  var h = (location.hash || "").replace("#", "");
+  if (h === "ankomst" || h === "avreise") state.phase = h;
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ checked: state.checked, season: state.season })); } catch (e) {}
+}
+
+var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+var CAM = '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+
+function esc(t) { var d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+function visible() {
+  return ITEMS.filter(function (it) {
+    return it.phase === state.phase && (it.season === "alle" || it.season === state.season);
+  });
+}
+function key(it) { return it.id; }
+
+function render() {
+  var items = visible();
+  var groups = [];
+  items.forEach(function (it) {
+    var g = groups.filter(function (x) { return x.name === it.group; })[0];
+    if (!g) { g = { name: it.group, items: [] }; groups.push(g); }
+    g.items.push(it);
+  });
+  var html = groups.map(function (g) {
+    return '<section><h2>' + esc(g.name) + '</h2><ul>' + g.items.map(function (it) {
+      var on = !!state.checked[key(it)];
+      var photo = "";
+      if (it.photo) {
+        photo = it.src
+          ? '<div class="photo"><img src="' + it.src + '" alt="' + esc(it.photo) + '"></div>'
+          : '<div class="photo">' + '<div>' + CAM + 'Bilde: ' + esc(it.photo) + '</div></div>';
+      }
+      return '<li class="' + (on ? "done" : "") + '"><label class="row">' +
+        '<input type="checkbox" data-id="' + it.id + '"' + (on ? " checked" : "") + '>' +
+        '<span class="box">' + CHECK + '</span>' +
+        '<span class="txt"><span class="main">' + esc(it.text) + '</span>' +
+        (it.hint ? '<span class="hint">' + esc(it.hint) + '</span>' : '') +
+        (it.warn ? '<span class="warn">' + esc(it.warn) + '</span>' : '') +
+        '</span></label>' + photo + '</li>';
+    }).join("") + '</ul></section>';
+  }).join("");
+  document.getElementById("list").innerHTML = html;
+  updateProgress();
+  syncButtons();
+}
+function updateProgress() {
+  var items = visible();
+  var done = items.filter(function (it) { return state.checked[key(it)]; }).length;
+  var pct = items.length ? Math.round(done / items.length * 100) : 0;
+  document.getElementById("barFill").style.width = pct + "%";
+  document.getElementById("bar").setAttribute("aria-valuenow", pct);
+  document.getElementById("count").textContent = done + " av " + items.length;
+  var fin = document.getElementById("finish");
+  if (items.length && done === items.length) {
+    fin.hidden = false;
+    fin.textContent = state.phase === "ankomst" ? "Alt er klart. Velkommen til hytta." : "Alt er gjort. Takk for besøket.";
+  } else { fin.hidden = true; }
+}
+function syncButtons() {
+  document.querySelectorAll("#phaseSeg button").forEach(function (b) {
+    b.setAttribute("aria-pressed", String(b.dataset.phase === state.phase));
+  });
+  document.querySelectorAll("#seasonSeg button").forEach(function (b) {
+    b.setAttribute("aria-pressed", String(b.dataset.season === state.season));
+  });
+}
+
+document.getElementById("list").addEventListener("change", function (e) {
+  var id = e.target.getAttribute("data-id");
+  if (!id) return;
+  if (e.target.checked) state.checked[id] = true; else delete state.checked[id];
+  e.target.closest("li").classList.toggle("done", e.target.checked);
+  save(); updateProgress();
+});
+document.getElementById("phaseSeg").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  state.phase = b.dataset.phase;
+  try { history.replaceState(null, "", "#" + state.phase); } catch (err) { location.hash = state.phase; }
+  render(); window.scrollTo(0, 0);
+});
+document.getElementById("seasonSeg").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  state.season = b.dataset.season; save(); render();
+});
+window.addEventListener("hashchange", function () {
+  var h = location.hash.replace("#", "");
+  if (h === "ankomst" || h === "avreise") { state.phase = h; render(); }
+});
+
+var resetBtn = document.getElementById("reset"), armTimer = null;
+resetBtn.addEventListener("click", function () {
+  if (!resetBtn.classList.contains("armed")) {
+    resetBtn.classList.add("armed");
+    resetBtn.textContent = "Trykk igjen for å nullstille";
+    armTimer = setTimeout(disarm, 4000);
+    return;
+  }
+  visible().forEach(function (it) { delete state.checked[key(it)]; });
+  save(); disarm(); render();
+});
+function disarm() {
+  clearTimeout(armTimer);
+  resetBtn.classList.remove("armed");
+  resetBtn.textContent = "Nullstill denne listen";
+}
+
+load();
+render();
+</script>
+</body>
+</html>
